@@ -13,6 +13,10 @@ const ISLANDS = require("./islands");      // v204: Skyblock adalari hesapla bir
 const REQUIRE_LOGIN = process.env.REQUIRE_LOGIN !== "0";   // giris yapmayan oyuncu lobiye / eslesmeye giremez
 
 const PORT = process.env.PORT || 3000;
+
+// Render 502 onlemi: bir hata butun sunucuyu dusurmesin (eskiden yakalanmayan hata sureci oldurup 502 verdiriyordu)
+process.on("uncaughtException", (e) => console.error("uncaughtException:", (e && e.stack) || e));
+process.on("unhandledRejection", (e) => console.error("unhandledRejection:", (e && e.stack) || e));
 const STATE_BACKLOG_MAX = 8192;     // bir istemcide bu kadar bayttan fazla gonderilmemis veri varsa konum paketleri atlanir
 const LOBBY_MAX = 40;
 const SMP_MAX = 40;              // SMP odasi en fazla 40 kisi
@@ -83,14 +87,27 @@ const bwUpdate = () => qUpdate("bedwars");
 let matchCounter = 1;
 
 const server = http.createServer(async (req, res) => {
-  if (await AUTH.handleHttp(req, res)) return;
-  if (await SOCIAL.handleHttp(req, res)) return;
-  if (await ISLANDS.handleHttp(req, res)) return;
-  if (await AH.handleHttp(req, res)) return;
+  try {
+    if (req.url === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }); res.end("ok"); return; }   // Render saglik kontrolu / uyandirma icin hafif yol
+    if (await AUTH.handleHttp(req, res)) return;
+    if (await SOCIAL.handleHttp(req, res)) return;
+    if (await ISLANDS.handleHttp(req, res)) return;
+    if (await AH.handleHttp(req, res)) return;
+  } catch (e) {
+    console.error("http hata:", (e && e.stack) || e);
+    if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: false, error: "sunucu hatasi" }));
+    return;
+  }
   res.writeHead(200, { "Content-Type": "application/json" });
   res.end(JSON.stringify({ ok: true, online: clients.size, lobby: (rooms.get("lobby") || new Set()).size, arena: (rooms.get("arena") || new Set()).size, queue: { bedwars: queues.bedwars.length, duels: queues.duels.length, pillars: queues.pillars.length }, playing: (() => { const s = statsNow(); return { bedwars: s.bedwars, duels: s.duels, pillars: s.pillars }; })() }));
 });
+// Render'in vekil sunucusu bosta baglantiyi 100+ sn tutar; Node varsayilani 5 sn -> araya giren kapanmis baglanti 502 uretir. Bu degerler onu onler.
+server.keepAliveTimeout = 120 * 1000;
+server.headersTimeout = 125 * 1000;
+server.on("clientError", (err, socket) => { try { socket.destroy(); } catch (e) {} });
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
+wss.on("error", (e) => console.error("wss hata:", (e && e.message) || e));
 // v221: tikali hat bosaldiginda her gondericinin SADECE son konum paketi yollanir (eski paketler yigilip toptan gelmez; gonderen durmussa da konum guncel kalir)
 setInterval(() => {
   for (const w of wss.clients) {
@@ -651,7 +668,7 @@ setInterval(() => {      // 25 sn boyunca hic pong gelmediyse baglanti olu
 CRY.start((ms) => {      // her 10 dk: harita sifirlandi -> odadaki herkes yeni haritaya gecer
   for (const w of rooms.get("crystal") || []) send(w, { type: "crystal_reset", reset_in: ms });
 });
-server.listen(PORT, () => console.log("MoMinecraft sunucu hazir, port " + PORT));
+server.listen(PORT, "0.0.0.0", () => console.log("MoMinecraft sunucu hazir, port " + PORT));
 
 // Render yeniden baslatirken (SIGTERM) SMP blok degisikliklerini yaz
 for (const sig of ["SIGTERM", "SIGINT"]) {
