@@ -611,7 +611,7 @@ wss.on("connection", (ws) => {
           const dd = msg.data;
           const okv = (a, lim) => Array.isArray(a) && a.length === 3 && a.every((v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < lim);
           const did = Number(dd.id), dn = Number(dd.n), du = Number(dd.u);
-          if (!Number.isInteger(did) || did < 1 || did > 255 || !Number.isInteger(dn) || dn < 1 || dn > 64 || !Number.isInteger(du) || du < 0 || du > 2e9 || !okv(dd.p, 1000000) || !okv(dd.v, 12)) break;
+          if (!Number.isInteger(did) || did < 1 || did > 1023 || !Number.isInteger(dn) || dn < 1 || dn > 64 || !Number.isInteger(du) || du < 0 || du > 2e9 || !okv(dd.p, 1000000) || !okv(dd.v, 12)) break;
           msg.data = { kind: "smp_drop", u: du, id: did, n: dn, p: dd.p, v: dd.v };
         } else if (c.room === "smp" && msg.data.kind === "smp_take") {
           const nt = Date.now(); if (!c.tk || nt - c.tk.t >= 10000) c.tk = { t: nt, n: 0 }; if (++c.tk.n > 300) break;
