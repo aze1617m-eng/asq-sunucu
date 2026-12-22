@@ -10,6 +10,7 @@ const SMPC = require("./smp_chests");      // v234: SMP sandik icerigi (sunucuda
 const SMP = require("./smp");              // SMP: herkesin ortak, kalici survival dunyasi (sadece degisen bloklar saklanir)
 const AH = require("./ah");                  // SMP: /ah (oyuncu pazari) + /sell (Dinar)
 const ISLANDS = require("./islands");      // v204: Skyblock adalari hesapla birlikte sunucuda saklanir
+const SKYCOOP = require("./skycoop");  // co-op: ortak ada verisi/uyelik; Dinar hesap bazli kalir
 const REQUIRE_LOGIN = process.env.REQUIRE_LOGIN !== "0";   // giris yapmayan oyuncu lobiye / eslesmeye giremez
 
 const PORT = process.env.PORT || 3000;
@@ -92,6 +93,7 @@ const server = http.createServer(async (req, res) => {
     if (await AUTH.handleHttp(req, res)) return;
     if (await SOCIAL.handleHttp(req, res)) return;
     if (await ISLANDS.handleHttp(req, res)) return;
+    if (await SKYCOOP.handleHttp(req, res)) return;
     if (await AH.handleHttp(req, res)) return;
   } catch (e) {
     console.error("http hata:", (e && e.stack) || e);
