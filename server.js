@@ -109,6 +109,7 @@ server.keepAliveTimeout = 120 * 1000;
 server.headersTimeout = 125 * 1000;
 server.on("clientError", (err, socket) => { try { socket.destroy(); } catch (e) {} });
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
+SKYCOOP.hook(send, (ws) => leaveRoom(ws));
 wss.on("error", (e) => console.error("wss hata:", (e && e.message) || e));
 // v221: tikali hat bosaldiginda her gondericinin SADECE son konum paketi yollanir (eski paketler yigilip toptan gelmez; gonderen durmussa da konum guncel kalir)
 setInterval(() => {
@@ -220,6 +221,7 @@ function leaveRoom(ws) {
   const wasHost = !!c.islandHost;
   c.room = null;
   c.islandHost = false;
+  if (old.startsWith("sc-")) SKYCOOP.left(ws, c);
   if (set) {
     set.delete(ws);
     for (const w of set) send(w, { type: "player_left", id: c.id });
@@ -378,6 +380,20 @@ wss.on("connection", (ws) => {
         send(ws, { type: "lobby_joined", you: c.id, players: listOf("lobby") });
         break;
       }
+      case "sky_join": {                     // Skyblock co-op: ortak ada odasi
+        if (!c.authed) { send(ws, { type: "sky_error", message: "Giriş lazımdır" }); break; }
+        dequeue(ws);
+        const room = await SKYCOOP.prepareJoin(c.name);
+        if (room[0] === "!") { send(ws, { type: "sky_error", message: room.slice(1) }); break; }
+        leaveRoom(ws);
+        joinRoom(ws, room);
+        send(ws, { type: "lobby_joined", you: c.id, players: listOf(room) });
+        await SKYCOOP.join(ws, c, room.slice(3));
+        break;
+      }
+      case "sky_chest_open": case "sky_chest_set": case "sky_inv": case "sky_set": case "sky_trade": case "sky_reset":
+        if (c.room && c.room.startsWith("sc-")) await SKYCOOP.message(ws, c, msg);
+        break;
       case "join_smp": {                     // SMP: herkes ayni sabit odaya girer; sunucu degisen tum bloklari girene yollar
         if (REQUIRE_LOGIN && !c.authed) { send(ws, { type: "error", message: "Giris gerekli" }); break; }
         dequeue(ws);
@@ -439,7 +455,7 @@ wss.on("connection", (ws) => {
         break;
       }
       case "leave_lobby":
-        if (c.room === "lobby" || c.room === "smp" || (c.room && c.room.startsWith("s-"))) leaveRoom(ws);
+        if (c.room === "lobby" || c.room === "smp" || (c.room && (c.room.startsWith("s-") || c.room.startsWith("sc-")))) leaveRoom(ws);
         break;
       case "island_query": {                 // v203: ziyaret on kontrolu (sahip adasinda mi, arkadas misin?)
         if (REQUIRE_LOGIN && !c.authed) { send(ws, { type: "island_err", err: "login" }); break; }
@@ -567,6 +583,9 @@ wss.on("connection", (ws) => {
           const inMatchRoom = c.room.startsWith("m-") || c.room.startsWith("d-") || c.room.startsWith("p-");
           const matchWorld = msg.data.wt === 4 || msg.data.wt === 5 || msg.data.wt === 8;
           if (inMatchRoom !== matchWorld) break;
+        }
+        if (c.room.startsWith("sc-") && msg.data.kind === "block") {   // Skyblock co-op: icaze yoxlanir, saxlanir
+          if (!(await SKYCOOP.block(ws, c, msg.data))) break;
         }
         if (c.room === "crystal") {              // Crystal Arena: harita sunucuda; blok / kristal degisiklikleri dogrulanir ve saklanir, gecersizi kimseye gitmez
           const k = msg.data.kind;

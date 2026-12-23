@@ -1,30 +1,17 @@
-# CubeMix SkyBlock co-op – entegrasyon notu
+# CubeMix SkyBlock co-op
 
-## Tasarlanan hesap kurali
-- Dinar mevcut `island_wallet` tablosunda hesap anahtariyla tutulur. Bu nedenle her oyuncunun Dinar bakiyesi ayridir.
-- Ada uyeligi `skycoop_members` tablosunda tutulur. Ada sahibi ve uye iliskisi sunucuda dogrulanir.
-- Ortak ada kaydi `skycoop_islands` tablosunda ada sahibinin anahtariyla tutulur. Uyeler ayni ada verisini yukleyip kaydedebilir.
-- Davet gonderme ve uye cikarma yalnizca ada sahibine aciktir. Daveti kabul etmek uye tarafindan yapilir.
-- Azami uye sayisi 8'dir.
+## Server (əvvəlcə bunu yenilə)
+`server/` qovluğunu GitHub-a yüklə və Render-də deploy et (skycoop.js, server.js, islands.js dəyişib). `DATABASE_URL` yoxdursa, server yenidən başlayanda ada itə bilər.
 
-## Render kurulumu
-1. Render servisinin GitHub deposundaki `server/` klasorunu guncelleyin.
-2. Render ayarlarinda Root Directory = `server`, Build Command = `npm install`, Start Command = `npm start` olsun.
-3. `DATABASE_URL` ortam degiskenini Render PostgreSQL baglantisina ayarlayin. PostgreSQL olmadan JSON dosya depolamasi kullanilir; kalici disk yoksa ucretsiz/ephemeral servis yeniden baslayinca veri kaybi olabilir.
-4. Deploy tamamlandiktan sonra `https://SERVIS-ADRESI/healthz` adresinin `ok` dondugunu kontrol edin.
-5. Eski veritabanini silmeyin. Yeni tablolar ilk baslangicta otomatik olusturulur.
+## Necə işləyir
+- Hesaba daxil olan oyunçunun adası ilk girişdə serverə köçürülür (lokal ada itmir).
+- Dəvət: adada ADA > "Dost dəvət et". Dost öz Skyblock-unda ADA > "Qəbul et" basır, sonra Skyblock-a yenidən girir. Maksimum 8 nəfər.
+- Ortaq: bloklar, sandıqlar, daş generatoru, ada puanı və bankı. Şəxsi: inventar.
+- Yalnız sahib: dəvət, üzv çıxarma, ayarlar, adanı sıfırlama.
+- MARKET: ada bankı ilə al/sat. Öz Dinarını ADA panelindən banka köçürə bilərsən. Qiymətlər: server/skycoop.js > MARKET.
+- Hesaba daxil olmayan oyunçu əvvəlki kimi oflayn oynayır (co-op və market yoxdur).
 
-## Yeni HTTP API
-Tum endpoint'ler POST JSON ve mevcut hesap token'i ister:
-- `/skycoop/status` – ada sahibi ve uyeleri dondurur.
-- `/skycoop/invite` `{ "player": "oyuncu" }` – yalnizca ada sahibi davet gonderir.
-- `/skycoop/accept` – hedef oyuncu bekleyen daveti kabul eder.
-- `/skycoop/leave` – uye adadan ayrilir; ada sahibi ayrılamaz.
-- `/skycoop/kick` `{ "player": "oyuncu" }` – yalnizca ada sahibi uye cixarir.
-- `/skycoop/load` – ortak ada verisini yukler.
-- `/skycoop/save` `{ "data": "gzip-base64" }` – ada uyesi ortak ada verisini kaydeder.
-
-## Dürüst entegrasyon durumu
-Bu surum server tarafinda uyelik/davet/ortak ada depolama API'sini ve Godot `Auth.skycoop_*` cagri yardimcilarini ekler. Mevcut Godot oyun akisinda bu cagri yardimcilari henuz ada menusu, blok degisiklikleri, sandik envanteri ve market ekranina baglanmamisdir. Bu sebeple bu ZIP'i tam oynanabilir ortak SkyBlock olarak degil, backend entegrasyon beta paketi olarak gorun. Canli Render'e atmadan once test sunucusunda denemek ve Godot UI/oyun akisina cagirilari baglamak gerekir.
-
-Dinar endpoint'leri (`/island/wallet`, `/island/spend`) degistirilmedi; kisiye ozel bakiye davranisi korunur.
+## Məhdudiyyətlər
+- Ocaqların içi ortaq deyil və saxlanmır.
+- İnventar telefonda hesablanır, server onu yoxlamır (saxta paket göndərən hiylə edə bilər).
+- Ortaq adalar admin ZIP yedəyinə daxil deyil.

@@ -349,4 +349,9 @@ function walletTransfer(fromKey, toKey, amount) {
   });
 }
 
-module.exports = { walletBalance, walletCredit, walletTransfer, readBody, handleHttp, get, put, all, keyOf, stats, wAll, wGet, ensureWallet, importAll, calcPoints, levelOf };
+function walletDebit(key, amount) {
+  if (!Number.isInteger(amount) || amount < 1) return Promise.resolve(false);
+  return locked(async () => { const w = (await wGet(key)) || blankW(); if (w.dinar < amount) return false; w.dinar -= amount; await wPut(key, w); return true; });
+}
+
+module.exports = { walletDebit, walletBalance, walletCredit, walletTransfer, readBody, handleHttp, get, put, all, keyOf, stats, wAll, wGet, ensureWallet, importAll, calcPoints, levelOf };
