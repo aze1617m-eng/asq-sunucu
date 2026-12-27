@@ -32,6 +32,8 @@ const WEAPON_SPEED = {
   35: 1.0, 137: 2.0, 127: 3.0, 133: 4.0,
 };
 const SPEED_FIST = 4.0;
+const PARTY = require("./party");
+
 function speedOf(id) { return WEAPON_SPEED[id] !== undefined ? WEAPON_SPEED[id] : SPEED_FIST; }
 function dmgOf(id) { return WEAPON_DMG[id] !== undefined ? WEAPON_DMG[id] : FIST; }
 
@@ -78,6 +80,7 @@ function check(att, vic, ws, data, now, roomName) {
   const pvpRoom = r === "arena" || r === "crystal" || r === "smp" || r.startsWith("m-") || r.startsWith("d-") || r.startsWith("p-");
   if (!pvpRoom) return { ok: false, why: "room" };
   if (att.pst && (att.pst.spec || att.pst.hp <= 0)) return { ok: false, why: "att" };
+  if (r === "smp" && att.authed && vic.authed && PARTY.same(att.name, vic.name)) return { ok: false, why: "team" };   // takim: survivalda dost atesi yok
   if (r.startsWith("m-") && att.team && vic.team && att.team === vic.team) return { ok: false, why: "team" };
   // saldirgan hiz siniri
   att.hitLog = (att.hitLog || []).filter((t) => now - t < 1000);

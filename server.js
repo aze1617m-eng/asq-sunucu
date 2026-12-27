@@ -2,6 +2,7 @@
 // Baslatma: npm start   (Node 18+)   Saglik kontrolu: GET /
 const http = require("http");
 const { WebSocketServer } = require("ws");
+const PARTY = require("./party");           // takim (grup) sistemi
 const PVP = require("./pvp_check");     // v219: sunucuda vurus dogrulama
 const AUTH = require("./auth");
 const SOCIAL = require("./social");
@@ -92,6 +93,7 @@ const server = http.createServer(async (req, res) => {
     if (req.url === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }); res.end("ok"); return; }   // Render saglik kontrolu / uyandirma icin hafif yol
     if (await AUTH.handleHttp(req, res)) return;
     if (await SOCIAL.handleHttp(req, res)) return;
+    if (await PARTY.handleHttp(req, res)) return;
     if (await ISLANDS.handleHttp(req, res)) return;
     if (await SKYCOOP.handleHttp(req, res)) return;
     if (await AH.handleHttp(req, res)) return;
