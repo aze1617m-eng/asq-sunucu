@@ -13,7 +13,7 @@ const MIN_GAP_MS = 45;       // ayni saldirgandan iki vurus arasi en az (~22 CPS
 const MAX_PER_SEC = 22;
 const MAX_RANGE = 7.5;       // istemci menzili 3.5-4.2 blok; konum paketi gecikmesi + geri tepme kaymasi payi
 const FRESH_MS = 1500;
-const FIST = 2.0;
+const FIST = 1.0;
 const HELD_GRACE_MS = 700;   // esya degistirir degistirmez vurunca eski/yeni esyanin buyugu gecerli (paket gecikmesi)
 const MAX_DMG = 20;         // v223: 1.9 kritik baltasi (9 x 1.5) 12'yi gecer
 
