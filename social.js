@@ -117,7 +117,11 @@ function makeFriends(a, b) {
 
 async function handle(url, me, myName, body) {
   state.names[me] = myName;
-  if (url === "/friends/list") return listFor(me);
+  if (url === "/friends/list") {
+    const r = listFor(me);
+    for (const f of r.friends) f.look = await AUTH.lookOf(f.name);   // takim panelinde yuz resmi
+    return r;
+  }
 
   if (url === "/friends/request") {
     const to = await AUTH.lookupName(body.to);

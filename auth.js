@@ -304,6 +304,11 @@ async function userByToken(token) {
 }
 
 // Oyuncu var mi? Varsa gorunen ismini dondurur (sosyal.js arkadas istegi icin)
+async function lookOf(name) {
+  const u = await store.get(String(name || "").toLowerCase());
+  try { return JSON.parse((u && u.look) || "{}") || {}; } catch (e) { return {}; }
+}
+
 async function lookupName(name) {
   name = String(name || "").trim();
   if (!NAME_RE.test(name)) return null;
@@ -1513,4 +1518,4 @@ async function handleHttp(req, res) {
   }
 }
 
-module.exports = { WEEKLY_GEMS, addGems: (key, n) => store.addBalance(key, 0, n), setResourceExtra, meta: metaApi, backupDay, discordFile, setExtraExport, setExtraImport, setAdminSay, setStatusProvider, setUserPurge, setIslandHooks, handleHttp, verify, verifyUser, lookupName, setRankListener, setMuteListener, setBanListener, RANKS };
+module.exports = { lookOf, WEEKLY_GEMS, addGems: (key, n) => store.addBalance(key, 0, n), setResourceExtra, meta: metaApi, backupDay, discordFile, setExtraExport, setExtraImport, setAdminSay, setStatusProvider, setUserPurge, setIslandHooks, handleHttp, verify, verifyUser, lookupName, setRankListener, setMuteListener, setBanListener, RANKS };
