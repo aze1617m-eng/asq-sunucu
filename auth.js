@@ -1458,7 +1458,7 @@ async function handleHttp(req, res) {
     res.end(ADMIN_PAGE);
     return true;
   }
-  if (req.method !== "POST" || !["/register", "/login", "/me", "/logout", "/profile", "/buy_hat", "/daily_claim", "/top", "/look", "/bw_points", "/rank_set", "/mute", "/unmute", "/ban", "/unban", "/admin/give", "/admin/give_all", "/admin/export", "/admin/players", "/admin/player", "/admin/update", "/admin/punish", "/admin/setpass", "/admin/delete", "/admin/balance", "/admin/op", "/admin/import", "/admin/backup_now", "/admin/say", "/admin/prices", "/admin/prices_set", "/admin/prices_reset", "/admin/status", "/admin/resources", "/app_update", "/admin/appupdate", "/admin/appupdate_set"].includes(url)) return false;
+  if (req.method !== "POST" || !["/register", "/login", "/me", "/logout", "/profile", "/buy_hat", "/daily_claim", "/top", "/look", "/bw_points", "/xp", "/rank_set", "/mute", "/unmute", "/ban", "/unban", "/admin/give", "/admin/give_all", "/admin/export", "/admin/players", "/admin/player", "/admin/update", "/admin/punish", "/admin/setpass", "/admin/delete", "/admin/balance", "/admin/op", "/admin/import", "/admin/backup_now", "/admin/say", "/admin/prices", "/admin/prices_set", "/admin/prices_reset", "/admin/status", "/admin/resources", "/app_update", "/admin/appupdate", "/admin/appupdate_set"].includes(url)) return false;
   const out = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
   try {
     const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
@@ -1466,9 +1466,23 @@ async function handleHttp(req, res) {
     if (!body || typeof body !== "object") return out(400, { ok: false, error: "Gecersiz istek" }), true;
     if ((url === "/register" || url === "/login") && limited(ip)) return out(429, { ok: false, error: "Cok fazla deneme, biraz bekle" }), true;
     const send = (r) => { const { status, ...rest } = r; out(status, { ok: !!r.ok, ...rest }); return true; };
+    if (url === "/top" && body.game && body.game !== "bedwars") {
+      const LB = require("./lb");
+      if (!Object.prototype.hasOwnProperty.call(LB.GAMES, body.game)) return send({ status: 400, error: "Bilinmeyen oyun" });
+      return send({ status: 200, ok: true, game: body.game, list: await LB.top(body.game), rewards: LB.REWARDS, reset_in: secondsToNextWeek() });
+    }
     if (url === "/top") return send({ status: 200, ok: true, list: await leaderboard(), rewards: WEEKLY_GEMS, reset_in: secondsToNextWeek() });
     if (url === "/look") return send(await lookSet(body));
     if (url === "/bw_points") return send(await bwPointsAdd(body));
+    if (url === "/xp") {                      // seviye hesapta saklanir: toplam XP yalniz ARTAR
+      const u = await userByToken(body.token);
+      if (!u) return send({ status: 401, error: "Oturum gecersiz" });
+      const mk = "xp_" + String(u.name).toLowerCase();
+      const n = Math.max(0, Math.min(1e9, Math.floor(Number(body.total) || 0)));
+      const best = Math.max(n, Number(await store.getMeta(mk)) || 0);
+      await store.setMeta(mk, String(best));
+      return send({ status: 200, ok: true, total: best });
+    }
     if (url === "/register") return send(await register(body.name, body.password));
     if (url === "/login") return send(await login(body.name, body.password));
     if (url === "/me" || url === "/profile") { const u = await userByToken(body.token); return u ? send({ status: 200, ok: true, ...profile(u) }) : send({ status: 401, error: "Oturum gecersiz" }); }
@@ -1499,4 +1513,4 @@ async function handleHttp(req, res) {
   }
 }
 
-module.exports = { setResourceExtra, meta: metaApi, backupDay, discordFile, setExtraExport, setExtraImport, setAdminSay, setStatusProvider, setUserPurge, setIslandHooks, handleHttp, verify, verifyUser, lookupName, setRankListener, setMuteListener, setBanListener, RANKS };
+module.exports = { WEEKLY_GEMS, addGems: (key, n) => store.addBalance(key, 0, n), setResourceExtra, meta: metaApi, backupDay, discordFile, setExtraExport, setExtraImport, setAdminSay, setStatusProvider, setUserPurge, setIslandHooks, handleHttp, verify, verifyUser, lookupName, setRankListener, setMuteListener, setBanListener, RANKS };

@@ -33,6 +33,7 @@ const BW_COUNTDOWN = 30;        // saniye
 const BW_TEAM_ORDER = [3, 5, 2, 4, 0, 6, 1, 7];   // SOLO: her oyuncu ayri takim/ada (ilk iki oyuncu karsi adalarda)
 
 let nextId = 1;
+const LB = require("./lb");
 const clients = new Map();   // ws -> {id, name, room, alive}
 const rooms = new Map();     // oda adi -> Set<ws>     ("lobby" ve "m-xxxx")
 const queues = { bedwars: [], bedwars_siege: [], bedwars_pirate: [], bedwars_frost: [], bedwars_citadel: [], duels: [], pillars: [] };   // oyuna gore eslesme bekleyenler (ws)
@@ -586,6 +587,7 @@ wss.on("connection", (ws) => {
           const matchWorld = msg.data.wt === 4 || msg.data.wt === 5 || msg.data.wt === 8;
           if (inMatchRoom !== matchWorld) break;
         }
+        LB.onRelay(c, set, clients, msg.data);   // Duels / Arena siralamasi
         if (c.room.startsWith("sc-") && msg.data.kind === "block") {   // Skyblock co-op: icaze yoxlanir, saxlanir
           if (!(await SKYCOOP.block(ws, c, msg.data))) break;
         }
