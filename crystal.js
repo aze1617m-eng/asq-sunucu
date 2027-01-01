@@ -74,8 +74,18 @@ function placeCrystal(x, y, z) {
   return true;
 }
 // Kristal patladi: sunucuda varsa silinir (true). Olmayan kristal icin sahte patlama paketi iletilmez
+const BREAK_R = 3;                   // istemci crystal_entity.gd BREAK_R ile ayni
+const BLAST_PROOF = new Set([AIR, 8, BEDROCK, OBSIDIAN, 41, 149]);   // hava, su, bedrock, obsidyen, cam, lav
 function boomCrystal(x, y, z) {
-  return crystals.delete(key(Number(x), Number(y), Number(z)));
+  x = Number(x); y = Number(y); z = Number(z);
+  if (!crystals.delete(key(x, y, z))) return false;
+  for (let dx = -BREAK_R; dx <= BREAK_R; dx++)
+    for (let dy = -BREAK_R; dy <= BREAK_R; dy++)
+      for (let dz = -BREAK_R; dz <= BREAK_R; dz++) {
+        if (dx * dx + dy * dy + dz * dz > BREAK_R * BREAK_R) continue;
+        if (!BLAST_PROOF.has(blockAt(x + dx, y + dy, z + dz))) setBlock(x + dx, y + dy, z + dz, AIR);
+      }
+  return true;
 }
 
 function resetIn() { return Math.max(0, nextResetAt - Date.now()); }

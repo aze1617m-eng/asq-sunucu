@@ -69,7 +69,13 @@ function onRelay(c, set, clients, data) {
 
 async function top(game) {
   const d = await queued(() => load(game));
-  return Object.values(d.p).sort((a, b) => b.points - a.points || b.wins - a.wins).slice(0, 50)
+  const all = Object.assign({}, d.p);
+  // BedWars siralamasi gibi: henuz zaferi olmayan oyuncular da 0 puanla listede gorunur
+  for (const u of await AUTH.leaderboard()) {
+    const key = String(u.name).toLowerCase();
+    if (!all[key]) all[key] = { name: u.name, wins: 0, points: 0, look: u.look };
+  }
+  return Object.values(all).sort((a, b) => b.points - a.points || b.wins - a.wins).slice(0, 50)
     .map((u) => ({ name: u.name, wins: u.wins, points: u.points, look: u.look || {} }));
 }
 

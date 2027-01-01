@@ -1518,4 +1518,4 @@ async function handleHttp(req, res) {
   }
 }
 
-module.exports = { lookOf, WEEKLY_GEMS, addGems: (key, n) => store.addBalance(key, 0, n), setResourceExtra, meta: metaApi, backupDay, discordFile, setExtraExport, setExtraImport, setAdminSay, setStatusProvider, setUserPurge, setIslandHooks, handleHttp, verify, verifyUser, lookupName, setRankListener, setMuteListener, setBanListener, RANKS };
+module.exports = { leaderboard, lookOf, WEEKLY_GEMS, addGems: (key, n) => store.addBalance(key, 0, n), setResourceExtra, meta: metaApi, backupDay, discordFile, setExtraExport, setExtraImport, setAdminSay, setStatusProvider, setUserPurge, setIslandHooks, handleHttp, verify, verifyUser, lookupName, setRankListener, setMuteListener, setBanListener, RANKS };
