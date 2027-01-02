@@ -28,7 +28,7 @@ const gzip = promisify(zlib.gzip);
 const gunzip = promisify(zlib.gunzip);
 
 const MAX_BLOCKS = Number(process.env.SMP_MAX_BLOCKS) || 6000000;        // en fazla bu kadar degisen blok
-const MAX_BLOCK_ID = Number(process.env.SMP_MAX_BLOCK_ID) || 255;        // chunk verisi bayt (PackedByteArray): blok id <= 255
+const MAX_BLOCK_ID = Number(process.env.SMP_MAX_BLOCK_ID) || 318;        // B.BLOCK_COUNT - 1 (256+ = yeni agaclar)
 const COORD = 1048576;                      // |x|, |z| sinirlari
 const H = 128;
 const REGION_SHIFT = 9;                     // bolge = 512x512 blok (32x32 chunk)
