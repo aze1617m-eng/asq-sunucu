@@ -124,6 +124,13 @@ setInterval(() => {
 }, 60);
 
 // Bir OP rank verince / alinca: o oyuncu su an bagliysa rankini guncelle, kendisine ve odadaki herkese haber ver.
+AUTH.setOpListener((name, by) => {
+  const low = String(name).toLowerCase();
+  const out = JSON.stringify({ type: "relay", from: 0, data: { kind: "chat", name: "Sunucu", text: by + " sana OP verdi!", tag: "" } });
+  for (const [ws, c] of clients) {
+    if (ws.readyState === 1 && c.authed && String(c.name).toLowerCase() === low) ws.send(out);
+  }
+});
 AUTH.setRankListener((name, rank) => {
   const low = String(name).toLowerCase();
   for (const [ws, c] of clients) {

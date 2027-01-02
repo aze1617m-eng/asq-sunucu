@@ -30,6 +30,8 @@ const RANKS = [
 ];
 let rankListener = null;     // server.js: rank degisince bagli oyunculara haber verir
 const setRankListener = (fn) => { rankListener = fn; };
+let opListener = null;       // server.js: /op verilince hedef oyuncuya haber verir
+const setOpListener = (fn) => { opListener = fn; };
 
 const NAME_RE = /^[\p{L}\p{N}_]{3,16}$/u;
 const MAX_TOKENS = 5;
@@ -546,6 +548,21 @@ async function rankSet(body) {
   if (!r) return { status: 404, error: "Oyuncu bulunamadi" };
   if (rankListener) { try { rankListener(r.name, r.rank || ""); } catch (e) { console.error("rank bildirimi", e); } }
   return { status: 200, ok: true, name: r.name, rank: r.rank || "" };
+}
+
+// SOHBET /op <oyuncu>: istegi atan hesap OP olmali (kontrol SUNUCUDA)
+async function opGive(body) {
+  const me = await userByToken(body.token);
+  if (!me) return { status: 401, error: "Oturum gecersiz" };
+  if (me.op !== true) return { status: 403, error: "Bu islem sadece OP'ler icin" };
+  const target = await store.get(String(body.name || "").trim().toLowerCase());
+  if (!target) return { status: 404, error: "Oyuncu bulunamadı" };
+  if (target.op === true) return { status: 200, ok: true, name: target.name, already: true };
+  const r = await store.setOp(target.key, true);
+  if (!r) return { status: 404, error: "Oyuncu bulunamadı" };
+  console.log("OP verildi: " + me.name + " -> " + r.name);
+  if (opListener) { try { opListener(r.name, me.name); } catch (e) { console.error("op bildirimi", e); } }
+  return { status: 200, ok: true, name: r.name };
 }
 
 // ADMIN (sadece Render'daki ADMIN_KEY'i bilen): oyuncuya altin / elmas ver (negatif = al).
@@ -1463,7 +1480,7 @@ async function handleHttp(req, res) {
     res.end(ADMIN_PAGE);
     return true;
   }
-  if (req.method !== "POST" || !["/register", "/login", "/me", "/logout", "/profile", "/buy_hat", "/daily_claim", "/top", "/look", "/bw_points", "/xp", "/rank_set", "/mute", "/unmute", "/ban", "/unban", "/admin/give", "/admin/give_all", "/admin/export", "/admin/players", "/admin/player", "/admin/update", "/admin/punish", "/admin/setpass", "/admin/delete", "/admin/balance", "/admin/op", "/admin/import", "/admin/backup_now", "/admin/say", "/admin/prices", "/admin/prices_set", "/admin/prices_reset", "/admin/status", "/admin/resources", "/app_update", "/admin/appupdate", "/admin/appupdate_set"].includes(url)) return false;
+  if (req.method !== "POST" || !["/register", "/login", "/me", "/logout", "/profile", "/buy_hat", "/daily_claim", "/top", "/look", "/bw_points", "/xp", "/rank_set", "/op", "/mute", "/unmute", "/ban", "/unban", "/admin/give", "/admin/give_all", "/admin/export", "/admin/players", "/admin/player", "/admin/update", "/admin/punish", "/admin/setpass", "/admin/delete", "/admin/balance", "/admin/op", "/admin/import", "/admin/backup_now", "/admin/say", "/admin/prices", "/admin/prices_set", "/admin/prices_reset", "/admin/status", "/admin/resources", "/app_update", "/admin/appupdate", "/admin/appupdate_set"].includes(url)) return false;
   const out = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
   try {
     const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
@@ -1494,6 +1511,7 @@ async function handleHttp(req, res) {
     if (url === "/buy_hat") return send(await buyHat(body.token, body.hat));
     if (url === "/daily_claim") return send(await dailyClaim(body.token));
     if (url === "/rank_set") return send(await rankSet(body));
+    if (url === "/op") return send(await opGive(body));
     if (url === "/mute") return send(await muteSet(body));
     if (url === "/unmute") return send(await unmuteSet(body));
     if (url === "/ban") return send(await banSet(body));
@@ -1518,4 +1536,4 @@ async function handleHttp(req, res) {
   }
 }
 
-module.exports = { leaderboard, lookOf, WEEKLY_GEMS, addGems: (key, n) => store.addBalance(key, 0, n), setResourceExtra, meta: metaApi, backupDay, discordFile, setExtraExport, setExtraImport, setAdminSay, setStatusProvider, setUserPurge, setIslandHooks, handleHttp, verify, verifyUser, lookupName, setRankListener, setMuteListener, setBanListener, RANKS };
+module.exports = { leaderboard, lookOf, WEEKLY_GEMS, addGems: (key, n) => store.addBalance(key, 0, n), setResourceExtra, meta: metaApi, backupDay, discordFile, setExtraExport, setExtraImport, setAdminSay, setStatusProvider, setUserPurge, setIslandHooks, handleHttp, verify, verifyUser, lookupName, setRankListener, setOpListener, setMuteListener, setBanListener, RANKS };
