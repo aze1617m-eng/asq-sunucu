@@ -1,7 +1,7 @@
 // Duels / Arena PvP / Crystal Arena siralamasi. Zaferi SERVER sayir (uduzanin olum paketinden), istemci ozune xal yaza bilmez.
 // Saxlanma: meta "lb_<oyun>" = { week, p: { key: {name, wins, points} } }. Hefte bitende ilk 5 elmas alir, puan sifirlanir, zafer qalir.
 const AUTH = require("./auth");
-const GAMES = { duels: 10, arena: 5, crystal: 5 };      // bir zefer / oldurme ucun puan
+const GAMES = { duels: 10, arena: 5, crystal: 5, pillars: 10 };      // bir zefer / oldurme ucun puan
 const REWARDS = [100, 80, 60, 40, 20];                   // heftelik elmas, 1. ... 5. yer (BedWars auth.js-de ayridir)
 const week = () => Math.floor((Math.floor((Date.now() + 3 * 3600e3) / 86400e3) + 3) / 7);
 let chain = Promise.resolve();
@@ -57,6 +57,14 @@ function onRelay(c, set, clients, data) {
     if (others.length !== 1) return;
     set.lbAt = now;
     add("duels", others[0], c);
+  } else if (data.kind === "pl_dead" && c.room.startsWith("p-")) {
+    if (set.lbDone) return;
+    if (!set.lbDead) set.lbDead = new Set();
+    set.lbDead.add(c.name);
+    const alive = [...set].map((w) => clients.get(w)).filter((o) => o && o.authed && !set.lbDead.has(o.name));
+    if (alive.length !== 1) return;
+    set.lbDone = true;
+    add("pillars", alive[0], c);
   } else if (data.kind === "arena_kill" && (c.room === "arena" || c.room === "crystal")) {
     if (c.lbAt && now - c.lbAt < 3000) return;
     const kn = String(data.killer || "").toLowerCase();

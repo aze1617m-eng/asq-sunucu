@@ -25,6 +25,8 @@ const WEAPON_DMG = {
 };
 // v223: 1.9 PVP: baltalar kilictan cok vurur (blocks.gd attack_damage ile ayni): tahta 7, tas 9, demir 9, elmas 9
 WEAPON_DMG[33] = 7.0; WEAPON_DMG[136] = 9.0; WEAPON_DMG[126] = 9.0; WEAPON_DMG[132] = 9.0;
+// v282: Radium / Altin / Netherite silahlari cedvelde yox idi (yumruq kimi vururdu)
+Object.assign(WEAPON_DMG, { 285: 11.0, 290: 6.5, 291: 10.0, 282: 10.0, 281: 7.0, 283: 6.5 });
 // saldiri hizi (blocks.gd attack_speed ile ayni): bekleme = 1/hiz sn
 const WEAPON_SPEED = {
   36: 1.6, 92: 1.6, 93: 1.6, 95: 1.0, 150: 1.0, 33: 0.8, 136: 0.8, 126: 0.9, 132: 1.0,
@@ -32,6 +34,7 @@ const WEAPON_SPEED = {
   35: 1.0, 137: 2.0, 127: 3.0, 133: 4.0,
 };
 const SPEED_FIST = 4.0;
+Object.assign(WEAPON_SPEED, { 285: 1.6, 290: 1.6, 291: 1.6, 282: 1.0, 281: 1.2, 283: 1.0 });
 const PARTY = require("./party");
 
 function speedOf(id) { return WEAPON_SPEED[id] !== undefined ? WEAPON_SPEED[id] : SPEED_FIST; }
